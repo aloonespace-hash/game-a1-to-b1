@@ -1,0 +1,18 @@
+{
+  "name": "Lexicon Blade — B1 Pixel RPG",
+  "short_name": "Lexicon Blade",
+  "description": "Đánh quái hầm ngục 2D Pixel Art để chinh phục từ vựng tiếng Anh B1 theo ngữ cảnh.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0b16",
+  "theme_color": "#161124",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

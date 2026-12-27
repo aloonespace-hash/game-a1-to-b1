@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Bestiary & Pixel Sprite Studio — Lexicon Blade</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #120d12;
+        --panel: #1e161b;
+        --slot: #2c2024;
+        --slot-border: #523e42;
+        --card: #271d24;
+        --border: #5c454e;
+        --cyan: #38e8ff;
+        --gold: #ffd147;
+        --green: #42e88a;
+        --red: #ff4d67;
+        --text: #f7f0ec;
+        --muted: #c2b0b6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        background: radial-gradient(circle at top, #261a20 0%, var(--bg) 75%);
+        color: var(--text);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 12px;
+        gap: 14px;
+      }
+      header {
+        width: 100%;
+        max-width: 980px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        background: var(--panel);
+        border: 2px solid var(--border);
+        padding: 10px 14px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.08rem;
+        color: var(--gold);
+      }
+      .back-link {
+        color: #ffffff;
+        background: #2358b8;
+        border: 2px solid #7cc0ff;
+        text-decoration: none;
+        padding: 8px 14px;
+        font-weight: 700;
+        font-size: 0.88rem;
+      }
+      /* Bestiary showcase grid inspired by classic dark-fantasy RPG monster sheets */
+      .bestiary-section {
+        width: 100%;
+        max-width: 980px;
+        background: var(--panel);
+        border: 2px solid var(--border);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .section-title h2 {
+        margin: 0;
+        font-size: 0.95rem;
+        color: var(--gold);
+      }
+      .section-hint {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .element-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .el-tab {
+        background: var(--card);
+        color: var(--text);
+        border: 2px solid var(--border);
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 34px;
+      }
+      .el-tab.active {
+        border-color: var(--gold);
+        background: #36272e;
+        color: var(--gold);
+      }
+      .bestiary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 8px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+      .bestiary-slot {
+        background: linear-gradient(180deg, #33252a 0%, #24191e 100%);
+        border: 2px solid var(--slot-border);
+        box-shadow: inset 0 2px 0 rgba(255, 230, 210, 0.08), 0 3px 0 #0a0709;
+        padding: 8px 6px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        color: var(--text);
+        text-align: center;
+        transition: border-color 120ms ease, transform 80ms ease;
+      }
+      .bestiary-slot:hover {
+        border-color: var(--gold);
+        transform: translateY(-1px);
+      }
+      .bestiary-slot.selected {
+        border-color: var(--cyan);
+        background: linear-gradient(180deg, #2d3448 0%, #1d2233 100%);
+        box-shadow: 0 0 0 1px var(--cyan), 0 3px 0 #0a0709;
+      }
+      .slot-thumb {
+        width: 76px;
+        height: 76px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.7));
+      }
+      .slot-name {
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .slot-tag {
+        font-size: 0.65rem;
+        color: var(--muted);
+      }
+      .slot-tag.boss {
+        color: var(--gold);
+        font-weight: 800;
+      }
+      /* Editor workspace */
+      .studio-layout {
+        width: 100%;
+        max-width: 980px;
+        display: grid;
+        grid-template-columns: 1fr 290px;
+        gap: 12px;
+        align-items: start;
+      }
+      @media (max-width: 760px) {
+        .studio-layout { grid-template-columns: 1fr; }
+      }
+      .canvas-panel, .side-panel {
+        background: var(--panel);
+        border: 2px solid var(--border);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      button, .file-btn {
+        background: var(--card);
+        color: var(--text);
+        border: 2px solid var(--border);
+        padding: 7px 10px;
+        font-weight: 700;
+        font-size: 0.84rem;
+        cursor: pointer;
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      button.active {
+        border-color: var(--cyan);
+        background: #1c3554;
+        color: #fff;
+      }
+      button.save-btn {
+        background: #15472d;
+        border-color: var(--green);
+        color: #e4fff0;
+      }
+      button.danger-btn {
+        background: #4f1826;
+        border-color: var(--red);
+      }
+      .canvas-wrap {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: repeating-conic-gradient(#261e26 0% 25%, #1a141a 0% 50%) 50% / 18px 18px;
+        border: 2px solid var(--border);
+        padding: 8px;
+        touch-action: none;
+        min-height: 380px;
+      }
+      #draw-canvas {
+        max-width: 100%;
+        max-height: 460px;
+        image-rendering: pixelated;
+        cursor: crosshair;
+      }
+      .preview-box {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #140f15;
+        border: 2px solid var(--border);
+        padding: 10px;
+      }
+      #preview-canvas {
+        width: 96px;
+        height: 96px;
+        image-rendering: pixelated;
+        background: #231921;
+        border: 1px solid var(--border);
+      }
+      .palette-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+      }
+      .swatch {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        min-height: 30px;
+        padding: 0;
+        border: 2px solid #000;
+      }
+      .swatch.selected {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      .color-picker-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      input[type="color"] {
+        width: 44px;
+        height: 36px;
+        border: 2px solid var(--border);
+        background: var(--card);
+        cursor: pointer;
+      }
+      .status-toast {
+        font-size: 0.84rem;
+        color: var(--green);
+        min-height: 20px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🎨 Bestiary & Pixel Sprite Studio — Lexicon Blade</h1>
+      <a class="back-link" href="./">⚔️ Quay lại chơi Game</a>
+    </header>
+
+    <section class="bestiary-section" aria-label="Bộ sưu tập nhân vật và quái vật">
+      <div class="section-title">
+        <h2>📜 Bộ Sưu Tập 60 Quái Vật (20 Dáng Hình × 3 Hệ) + Hiệp Sĩ (100% Nguyên Bản)</h2>
+        <span class="section-hint">Lọc theo hệ và bấm vào từng con để xem/sửa trực tiếp từng ô pixel</span>
+      </div>
+      <div class="element-tabs" id="element-tabs" role="tablist" aria-label="Lọc quái theo hệ nguyên tố">
+        <button type="button" class="el-tab active" data-el="all">Tất cả (61)</button>
+        <button type="button" class="el-tab" data-el="shadow">🌑 Bóng Tối (12)</button>
+        <button type="button" class="el-tab" data-el="holy">✨ Thánh Quang (12)</button>
+        <button type="button" class="el-tab" data-el="earth">🌿 Địa Cổ (12)</button>
+        <button type="button" class="el-tab" data-el="water">💧 Băng Thủy (12)</button>
+        <button type="button" class="el-tab" data-el="fire">🔥 Hỏa Ngục (12)</button>
+      </div>
+      <div class="bestiary-grid" id="bestiary-grid"></div>
+    </section>
+
+    <div class="studio-layout">
+      <section class="canvas-panel">
+        <div class="toolbar">
+          <strong id="editing-label" style="color:var(--gold);margin-right:auto;">Đang sửa: Hiệp Sĩ</strong>
+          <button type="button" class="tool-btn active" data-tool="draw">✏️ Vẽ</button>
+          <button type="button" class="tool-btn" data-tool="erase">🧹 Tẩy</button>
+          <button type="button" class="tool-btn" data-tool="fill">🪣 Đổ màu</button>
+          <button type="button" class="tool-btn" data-tool="pick">💧 Hút màu</button>
+          <button type="button" id="btn-grid-toggle" class="active">⊞ Lưới</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="draw-canvas" width="440" height="440"></canvas>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="preview-box">
+          <canvas id="preview-canvas" width="96" height="96"></canvas>
+          <div style="font-size:0.82rem;color:var(--muted);line-height:1.4;flex:1;">
+            <strong style="color:var(--text);" id="preview-name">Hiệp Sĩ</strong><br />
+            <span id="preview-size">Lưới 16-bit</span><br />
+            <button type="button" id="btn-test-skill" style="margin-top:6px;padding:4px 8px;min-height:30px;font-size:0.75rem;border-color:var(--gold);color:var(--gold);">
+              ⚔️ Test Chiêu Tấn Công
+            </button>
+          </div>
+        </div>
+
+        <div class="color-picker-row">
+          <label for="color-picker">Màu vẽ:</label>
+          <input type="color" id="color-picker" value="#38e8ff" />
+          <span id="color-hex" style="font-family:monospace;color:var(--text);">#38e8ff</span>
+        </div>
+
+        <div class="palette-grid" id="palette-grid"></div>
+
+        <button type="button" class="save-btn" id="btn-save">💾 Lưu chỉnh sửa vào Game</button>
+        <label class="file-btn">
+          📤 Tải ảnh PNG riêng thay thế
+          <input type="file" id="input-upload-png" accept="image/png,image/webp" hidden />
+        </label>
+        <button type="button" id="btn-export-png">📥 Tải về file PNG</button>
+        <button type="button" class="danger-btn" id="btn-reset">↩️ Khôi phục ảnh HD gốc</button>
+        <div class="status-toast" id="status-toast"></div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/editor.ts"></script>
+  </body>
+</html>

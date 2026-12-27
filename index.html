@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#161124" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Vực Sâu Cổ Ngữ — Echoes of the Deep (A1 → B1)</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- TOP HUD -->
+      <header class="top-hud">
+        <div class="floor-cluster">
+          <div class="floor-badge" id="floor-badge">MAP 01 • 20m</div>
+          <div class="zone-meta">
+            <span class="zone-name" id="zone-name">Giếng Trời Khởi Đầu</span>
+            <span class="hero-level" id="hero-level">A1 • 🔦 100% • Lv.1</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <div class="gold-pill" title="Vàng hiện có">
+            <span class="pixel-coin" aria-hidden="true">G</span>
+            <span id="gold-count">20</span>
+          </div>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-map"
+            aria-label="Mở Bản Đồ Hang Động 60 Map"
+            title="Bản Đồ Hang (0m → 3.000m)"
+          >
+            <span aria-hidden="true">🗺️</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-skilltree"
+            aria-label="Mở Cây Kỹ Năng Nhóm Từ"
+            title="Cây Kỹ Năng Nhóm Từ"
+          >
+            <span aria-hidden="true">🌳</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-house"
+            aria-label="Mở Nhà Ôn Từ Flashcard"
+            title="Nhà Ôn Từ (Flashcard SRS)"
+          >
+            <span aria-hidden="true">🏠</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-shop"
+            aria-label="Mở Lò Rèn Cổ Ngữ và Trại Lửa Trại"
+            title="Lò Rèn & Trại Lửa Trại"
+          >
+            <span aria-hidden="true">⚒️</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-grimoire"
+            aria-label="Mở Sổ Từ Vựng A1-B1"
+            title="Sổ Từ A1-B1"
+          >
+            <span aria-hidden="true">📖</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-help"
+            aria-label="Cài đặt và Hướng dẫn"
+            title="Cài đặt"
+          >
+            <span aria-hidden="true">⚙️</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PIXEL DUNGEON STAGE -->
+      <section class="stage-section" aria-label="Sân khấu chiến đấu Pixel 2D">
+        <div class="stage-frame">
+          <canvas id="battle-canvas" aria-label="Hoạt ảnh chiến đấu hầm ngục"></canvas>
+
+          <div class="stage-overlay-top">
+            <div class="combo-pill hidden" id="combo-pill">
+              <span aria-hidden="true">🔥</span>
+              <span id="combo-text">COMBO x2</span>
+            </div>
+            <div class="boss-pill hidden" id="boss-pill">👑 BOSS</div>
+          </div>
+
+          <div class="combat-bars">
+            <!-- Hero Stats -->
+            <div class="unit-card hero-card">
+              <div class="unit-header">
+                <span class="unit-name">Hiệp Sĩ</span>
+                <span class="unit-num" id="hero-hp-text">110/110</span>
+              </div>
+              <div class="pixel-bar hp-bar">
+                <div class="pixel-bar-fill hero-hp-fill" id="hero-hp-fill"></div>
+              </div>
+              <div class="pixel-bar rage-bar" title="Nộ Thánh Quang (100% mở Chiêu Cuối)">
+                <div class="pixel-bar-fill rage-fill" id="hero-rage-fill"></div>
+              </div>
+            </div>
+
+            <!-- Monster Stats -->
+            <div class="unit-card monster-card">
+              <div class="unit-header">
+                <span class="unit-name" id="monster-name">Goblin Đạo Tặc</span>
+                <span class="unit-num" id="monster-hp-text">75/75</span>
+              </div>
+              <div class="pixel-bar hp-bar">
+                <div class="pixel-bar-fill monster-hp-fill" id="monster-hp-fill"></div>
+              </div>
+              <div class="monster-intent" id="monster-intent">⚔️ Đòn đánh: 14 sát thương</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B1 QUESTION & COMBAT CARD -->
+      <main class="battle-panel">
+        <div class="question-card" id="question-card">
+          <div class="question-top-row">
+            <span class="mode-badge" id="mode-badge">NGHĨA TRONG NGỮ CẢNH</span>
+            <div class="speed-wrap" title="Trả lời nhanh để tăng tỷ lệ Chí Mạng">
+              <span class="speed-label" id="speed-label">⚡ CRIT</span>
+              <div class="speed-bar">
+                <div class="speed-fill" id="speed-fill"></div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="speak-btn fog-toggle-btn"
+              id="btn-fog-toggle"
+              aria-label="Bật tắt chế độ làm mờ đáp án chỉ gợi ý đầu cuối"
+              title="Chế độ Mờ Đáp Án (+30% Vàng)"
+            >
+              <span aria-hidden="true">🌫️</span>
+              <span id="fog-toggle-text">Mờ</span>
+            </button>
+            <button
+              type="button"
+              class="speak-btn"
+              id="btn-speak"
+              aria-label="Nghe phát âm tiếng Anh"
+              title="Nghe phát âm (TTS)"
+            >
+              <span aria-hidden="true">🔊</span>
+              <span>Nghe</span>
+            </button>
+          </div>
+
+          <p class="prompt-sentence" id="prompt-sentence">
+            Loading B1 dungeon encounter...
+          </p>
+          <p class="sub-prompt" id="sub-prompt"></p>
+        </div>
+
+        <!-- ANSWER OPTIONS -->
+        <div class="options-grid" id="options-grid" role="group" aria-label="Các đáp án tiếng Anh B1"></div>
+
+        <!-- INSTANT FEEDBACK / EXPLANATION PANEL -->
+        <div class="feedback-card hidden" id="feedback-card" aria-live="polite">
+          <div class="feedback-header">
+            <span class="feedback-status" id="feedback-status">CHÍNH XÁC!</span>
+            <button
+              type="button"
+              class="mini-speak-btn"
+              id="btn-feedback-speak"
+              aria-label="Nghe lại từ và câu ví dụ"
+            >
+              <span aria-hidden="true">🔊</span> Nghe
+            </button>
+          </div>
+          <div class="feedback-word-line" id="feedback-word-line"></div>
+          <p class="feedback-vi-line" id="feedback-vi-line"></p>
+          <div class="auto-next-bar"><div class="auto-next-fill" id="auto-next-fill"></div></div>
+        </div>
+
+        <!-- INTERCONNECTED CAVE FORK (PLAYER BRANCHING PATH CHOICE) -->
+        <div class="fork-card hidden" id="fork-card" aria-label="Chọn hướng đi tiếp">
+          <div class="fork-header">
+            <span class="fork-title" id="fork-title">🧭 Chọn hướng đi:</span>
+          </div>
+          <div class="fork-options" id="fork-options"></div>
+        </div>
+      </main>
+
+      <!-- BOTTOM SKILL BAR -->
+      <footer class="skill-bar" aria-label="Kỹ năng chiến đấu">
+        <button type="button" class="skill-btn ultimate-btn" id="btn-ultimate" disabled>
+          <span class="skill-icon" aria-hidden="true">⚡</span>
+          <span class="skill-info">
+            <span class="skill-title">Thánh Quang</span>
+            <span class="skill-sub" id="ultimate-sub">Nộ 0%</span>
+          </span>
+        </button>
+
+        <button type="button" class="skill-btn potion-btn" id="btn-potion">
+          <span class="skill-icon" aria-hidden="true">🧪</span>
+          <span class="skill-info">
+            <span class="skill-title">Hồi Máu</span>
+            <span class="skill-sub" id="potion-sub">Còn 2</span>
+          </span>
+        </button>
+
+        <button type="button" class="skill-btn rune-btn" id="btn-rune">
+          <span class="skill-icon" aria-hidden="true">🔮</span>
+          <span class="skill-info">
+            <span class="skill-title">Bùa 50/50</span>
+            <span class="skill-sub" id="rune-sub">Còn 2</span>
+          </span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- MODAL: CASTLEVANIA-STYLE 60-ROOM CAVE MAP (0m -> 3000m) -->
+    <dialog id="map-dialog" closedby="any" aria-labelledby="map-title">
+      <div class="dialog-header">
+        <h1 id="map-title">🗺️ Bản Đồ Hang (60)</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng Bản Đồ">✕</button>
+        </form>
+      </div>
+      <div class="cv-legend">
+        <span><i class="lg-dot lg-a1"></i>A1</span>
+        <span><i class="lg-dot lg-a2"></i>A2</span>
+        <span><i class="lg-dot lg-b1"></i>B1</span>
+        <span><i class="lg-dot lg-camp"></i>Lửa Trại</span>
+        <span><i class="lg-dot lg-boss"></i>★ Boss</span>
+      </div>
+      <div class="cv-map-scroll" id="cv-map-scroll">
+        <canvas id="castlevania-map-canvas" aria-label="Bản đồ hang động 60 phòng phong cách Castlevania"></canvas>
+      </div>
+      <div class="cv-inspector" id="cv-inspector">
+        <div class="cv-inspector-info">
+          <strong id="cv-room-title">Map 01: Giếng Trời Khởi Đầu (20m • A1)</strong>
+          <span id="cv-room-topic">Chào hỏi, đại từ, động từ cơ bản</span>
+        </div>
+        <button type="button" class="pixel-btn primary-btn" id="btn-travel-room">
+          ⬇️ Vào hang này
+        </button>
+      </div>
+    </dialog>
+
+    <!-- MODAL: UNIFIED VOCABULARY & ANCIENT RUNE SKILL TREE (EMBEDDED, NO EXTERNAL PAGE) -->
+    <dialog id="skilltree-dialog" closedby="any" aria-labelledby="skilltree-title" class="skilltree-modal">
+      <div class="dialog-header">
+        <h1 id="skilltree-title">🌳 Cây Kỹ Năng</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng Cây Kỹ Năng">✕</button>
+        </form>
+      </div>
+      <div class="filter-tabs" style="padding-top:8px;" role="tablist" aria-label="Chế độ cây kỹ năng">
+        <button type="button" class="tab-btn st-tab active" data-sttab="groups">📚 Nhóm Từ (6)</button>
+        <button type="button" class="tab-btn st-tab" data-sttab="ancient">✦ Cổ Ngữ (46)</button>
+      </div>
+      <div id="st-groups-pane">
+        <p class="dialog-subtitle">
+          Vàng: <strong id="st-gold">20</strong> <span class="pixel-coin" aria-hidden="true">G</span> • Mở nhóm để giải mờ đáp án.
+        </p>
+        <div class="skilltree-list" id="skilltree-list"></div>
+      </div>
+      <div id="st-ancient-pane" class="st-ancient-pane hidden">
+        <iframe
+          id="ancient-tree-iframe"
+          class="embed-tree-frame"
+          title="Cây Kỹ Năng Cổ Ngữ 46 Nút"
+          loading="lazy"
+        ></iframe>
+      </div>
+      <form method="dialog" class="dialog-footer">
+        <button class="pixel-btn secondary-btn" autofocus>Đóng</button>
+      </form>
+    </dialog>
+
+    <!-- MODAL: WORD SANCTUARY HOUSE (FLASHCARD SRS REVIEW) -->
+    <dialog id="house-dialog" closedby="any" aria-labelledby="house-title">
+      <div class="dialog-header">
+        <h1 id="house-title">🏠 Nhà Ôn Từ</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng Nhà Ôn Từ">✕</button>
+        </form>
+      </div>
+      <p class="dialog-subtitle" id="house-subtitle">
+        Ôn thẻ SRS không mất máu • Nhớ: +5G
+      </p>
+      <div class="house-body">
+        <div class="flashcard" id="flashcard">
+          <div class="fc-top">
+            <span class="fc-badge" id="fc-badge">B1 • 1/5</span>
+            <button type="button" class="mini-speak-btn" id="btn-fc-speak" aria-label="Nghe phát âm thẻ từ">
+              🔊 Nghe
+            </button>
+          </div>
+          <div class="fc-word" id="fc-word">accomplish</div>
+          <div class="fc-ipa" id="fc-ipa">/əˈkʌm.plɪʃ/ (v.)</div>
+          <div class="fc-back hidden" id="fc-back">
+            <div class="fc-meaning" id="fc-meaning">hoàn thành, đạt được</div>
+            <p class="fc-example-en" id="fc-example-en"></p>
+            <p class="fc-example-vi" id="fc-example-vi"></p>
+          </div>
+        </div>
+
+        <button type="button" class="pixel-btn primary-btn" id="btn-fc-flip" style="inline-size:100%;">
+          🔄 Lật xem nghĩa
+        </button>
+
+        <div class="fc-actions hidden" id="fc-actions">
+          <button type="button" class="pixel-btn danger-btn" id="btn-fc-hard">
+            😵 Quên
+          </button>
+          <button type="button" class="pixel-btn safe-btn" id="btn-fc-easy">
+            ✅ Đã nhớ (+5G)
+          </button>
+        </div>
+        <div class="fc-status" id="fc-status"></div>
+      </div>
+      <form method="dialog" class="dialog-footer">
+        <button class="pixel-btn secondary-btn" autofocus>Đóng</button>
+      </form>
+    </dialog>
+
+    <!-- MODAL: BASE CAMP & WORD FORGE -->
+    <dialog id="shop-dialog" closedby="any" aria-labelledby="shop-title">
+      <div class="dialog-header">
+        <h1 id="shop-title">⚒️ Lò Rèn & Trại</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng Lò Rèn">✕</button>
+        </form>
+      </div>
+      <div class="filter-tabs" style="padding-top:8px;" role="tablist" aria-label="Chuyển giữa Trang bị và Lò Rèn Từ">
+        <button type="button" class="tab-btn shop-tab active" data-shoptab="gear">🔥 Nâng Cấp</button>
+        <button type="button" class="tab-btn shop-tab" data-shoptab="forge">⚒️ Rèn Chính Tả</button>
+      </div>
+      <div id="shop-gear-pane">
+        <p class="dialog-subtitle">
+          Vàng: <strong id="shop-gold">20</strong> <span class="pixel-coin" aria-hidden="true">G</span>
+        </p>
+        <div class="shop-list" id="shop-list"></div>
+      </div>
+      <div id="shop-forge-pane" class="forge-pane hidden">
+        <p class="dialog-subtitle">
+          Gõ đúng: <strong>+15G & +20% 🔦</strong> • Chuỗi 3: <strong>+1 🔮</strong>
+        </p>
+        <div class="forge-card">
+          <div class="fc-top">
+            <span class="fc-badge" id="forge-streak">🔥 0/3</span>
+            <button type="button" class="mini-speak-btn" id="btn-forge-speak" aria-label="Nghe gợi ý phát âm">
+              🔊 Nghe
+            </button>
+          </div>
+          <div class="forge-meaning" id="forge-meaning">hoàn thành (v.)</div>
+          <p class="forge-sentence" id="forge-sentence">She worked hard to ________ her goal.</p>
+          <div class="forge-hint" id="forge-hint">a _ _ _ _ _ _ _ _ _</div>
+          <form id="forge-form" class="forge-form">
+            <input
+              type="text"
+              id="forge-input"
+              class="forge-input"
+              placeholder="Gõ từ tiếng Anh..."
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button type="submit" class="pixel-btn primary-btn">⚒️ Rèn</button>
+          </form>
+          <div class="forge-feedback" id="forge-feedback"></div>
+        </div>
+      </div>
+      <form method="dialog" class="dialog-footer">
+        <button class="pixel-btn secondary-btn" autofocus>Đóng</button>
+      </form>
+    </dialog>
+
+    <!-- MODAL: B1 VOCABULARY GRIMOIRE (SRS) -->
+    <dialog id="grimoire-dialog" closedby="any" aria-labelledby="grimoire-title">
+      <div class="dialog-header">
+        <h1 id="grimoire-title">📖 Sổ Từ (65)</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng Sổ Từ">✕</button>
+        </form>
+      </div>
+      <div class="grimoire-stats" id="grimoire-stats"></div>
+      <div class="filter-tabs" role="tablist" aria-label="Lọc từ vựng">
+        <button type="button" class="tab-btn active" data-filter="review">Cần ôn</button>
+        <button type="button" class="tab-btn" data-filter="mastered">Đã thuộc</button>
+        <button type="button" class="tab-btn" data-filter="all">Tất cả (65)</button>
+      </div>
+      <div class="grimoire-list" id="grimoire-list"></div>
+      <form method="dialog" class="dialog-footer">
+        <button class="pixel-btn secondary-btn" autofocus>Đóng</button>
+      </form>
+    </dialog>
+
+    <!-- MODAL: SETTINGS & HOW TO PLAY -->
+    <dialog id="help-dialog" closedby="any" aria-labelledby="help-title">
+      <div class="dialog-header">
+        <h1 id="help-title">⚙️ Cài Đặt</h1>
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Đóng cài đặt">✕</button>
+        </form>
+      </div>
+      <div class="settings-group">
+        <label class="toggle-row">
+          <span>🔊 Âm thanh 8-bit</span>
+          <input type="checkbox" id="toggle-sfx" checked />
+        </label>
+        <label class="toggle-row">
+          <span>🗣️ Tự đọc tiếng Anh</span>
+          <input type="checkbox" id="toggle-autospeak" />
+        </label>
+      </div>
+      <div class="guide-box">
+        <h2>Cách chơi nhanh</h2>
+        <ul>
+          <li><strong>Đúng</strong>: Chém quái, tăng Combo &amp; Nộ. Trả lời nhanh để <strong>CRIT 1.5x</strong>.</li>
+          <li><strong>Thánh Quang (100% Nộ)</strong>: <strong>2.3x DMG</strong> + Choáng quái 1 lượt.</li>
+          <li><strong>SRS</strong>: Từ sai sẽ tự xuất hiện lại để ôn.</li>
+        </ul>
+      </div>
+      <div class="danger-zone">
+        <button type="button" class="pixel-btn danger-btn" id="btn-reset-save">
+          Chơi lại Map 01 (Giữ Sổ Từ)
+        </button>
+      </div>
+      <form method="dialog" class="dialog-footer">
+        <button class="pixel-btn primary-btn" autofocus>Đóng</button>
+      </form>
+    </dialog>
+
+    <!-- MODAL: BOSS VICTORY / DEFEAT -->
+    <dialog id="outcome-dialog" aria-labelledby="outcome-title">
+      <div class="dialog-header">
+        <h1 id="outcome-title">Chiến Thắng!</h1>
+      </div>
+      <p class="outcome-desc" id="outcome-desc"></p>
+      <div class="outcome-rewards" id="outcome-rewards"></div>
+      <div class="outcome-actions" id="outcome-actions"></div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

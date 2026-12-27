@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Vực Sâu Cổ Ngữ — Cây Kỹ Năng Khảo Cổ</title>
+    <style>
+      :root {
+        --bg-outer: #0b0e0d;
+        --stone-panel: rgba(15, 19, 18, 0.94);
+        --stone-border: #474e49;
+        --text-main: #e8efec;
+        --text-muted: #9aa7a1;
+        --blue: #3b82f6;
+        --blue-glow: #8fc4ff;
+        --green: #4caf38;
+        --green-glow: #95f56e;
+        --red: #c9332b;
+        --red-glow: #ff7869;
+        --gold: #d8b343;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg-outer);
+        color: var(--text-main);
+        font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 55%, #161a19 0%, #090c0b 80%);
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      #tree-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+      }
+
+      #tree-svg.panning {
+        cursor: grabbing;
+      }
+
+      /* TOP COMPACT ARCHAEOLOGICAL HUD */
+      .hud-bar {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 8px 14px;
+        background: var(--stone-panel);
+        border: 1px solid #3f4743;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(232, 239, 236, 0.08);
+        backdrop-filter: blur(8px);
+        max-width: calc(100vw - 16px);
+      }
+
+      .hud-title {
+        font-size: 0.76rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #c9d4ce;
+        font-weight: 700;
+        padding-right: 10px;
+        border-right: 1px solid #353d39;
+      }
+
+      .hud-stat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .hud-stat strong {
+        color: var(--text-main);
+        font-weight: 700;
+      }
+
+      .crystal-val {
+        color: #8fc4ff !important;
+        text-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+      }
+
+      .hud-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hud-btn {
+        background: rgba(34, 41, 38, 0.92);
+        border: 1px solid #525c57;
+        color: #dbe5e0;
+        font-size: 0.76rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        padding: 6px 10px;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+      }
+
+      .hud-btn:hover {
+        border-color: var(--gold);
+        color: #fff6d6;
+        background: rgba(54, 48, 30, 0.85);
+      }
+
+      /* QUICK BRANCH JUMP BAR (ONE-HANDED MOBILE FOCUS) */
+      .branch-nav {
+        position: fixed;
+        left: 50%;
+        bottom: max(14px, env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        background: var(--stone-panel);
+        border: 1px solid #3f4743;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        transition: transform 180ms ease, opacity 180ms ease;
+      }
+
+      .branch-nav.shifted {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) translateY(16px);
+      }
+
+      .branch-pill {
+        background: rgba(28, 34, 32, 0.95);
+        border: 1px solid #4d5652;
+        color: #d7e2dd;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 7px 11px;
+        min-height: 38px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .branch-pill[data-focus='blue'] { border-color: rgba(59, 130, 246, 0.65); color: #b5d5ff; }
+      .branch-pill[data-focus='green'] { border-color: rgba(76, 175, 56, 0.65); color: #bff7a6; }
+      .branch-pill[data-focus='red'] { border-color: rgba(201, 51, 43, 0.7); color: #ffb3aa; }
+      .branch-pill.active {
+        background: rgba(66, 76, 72, 0.95);
+        box-shadow: 0 0 12px rgba(232, 239, 236, 0.2);
+      }
+
+      /* BOTTOM-RIGHT ZOOM CONTROLS */
+      .zoom-controls {
+        position: fixed;
+        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: max(68px, calc(env(safe-area-inset-bottom, 0px) + 58px));
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .zoom-btn {
+        width: 40px;
+        height: 40px;
+        background: var(--stone-panel);
+        border: 1px solid #49524e;
+        color: #dce6e1;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      }
+
+      .zoom-btn:hover {
+        border-color: var(--blue-glow);
+        color: #ffffff;
+      }
+
+      /* DESKTOP FLOATING STONE STELE TOOLTIP */
+      .tooltip {
+        position: fixed;
+        z-index: 30;
+        pointer-events: none;
+        width: min(300px, calc(100vw - 24px));
+        padding: 13px 15px;
+        background: rgba(13, 17, 16, 0.94);
+        border: 1px solid #545c59;
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(8px);
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 130ms ease, transform 130ms ease;
+      }
+
+      .tooltip.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* MOBILE BOTTOM STONE DRAWER (TOUCH-FIRST INSPECTOR + UNLOCK CTA) */
+      .mobile-drawer {
+        position: fixed;
+        left: 50%;
+        bottom: max(10px, env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%) translateY(120%);
+        z-index: 35;
+        width: min(440px, calc(100vw - 16px));
+        padding: 14px 15px;
+        background: rgba(13, 17, 16, 0.97);
+        border: 1.5px solid #545c59;
+        box-shadow: 0 -6px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(10px);
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .mobile-drawer.open {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .drawer-close {
+        background: rgba(34, 41, 38, 0.9);
+        border: 1px solid #525c57;
+        color: #dbe5e0;
+        width: 34px;
+        height: 34px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+
+      .drawer-cta {
+        margin-top: 10px;
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 14px;
+        border: 1.5px solid #6c7872;
+        background: #232b28;
+        color: #f4faf7;
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        transition: filter 140ms ease, transform 80ms ease;
+      }
+
+      .drawer-cta:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .drawer-cta:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .tt-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 5px;
+      }
+
+      .tt-branch {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+      }
+
+      .tt-state {
+        font-size: 0.66rem;
+        font-weight: 700;
+        padding: 2px 7px;
+        border: 1px solid currentColor;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+      }
+
+      .tt-name {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #f4faf7;
+      }
+
+      .tt-desc {
+        margin: 0 0 8px;
+        font-size: 0.84rem;
+        line-height: 1.45;
+        color: #c2cfc9;
+      }
+
+      .tt-footer {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* SVG INTERACTIVE NODE STYLES */
+      .skill-node {
+        cursor: pointer;
+      }
+
+      .skill-node .node-scale {
+        transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .skill-node:hover .node-scale,
+      .skill-node.selected .node-scale {
+        transform: scale(1.14);
+      }
+
+      .skill-node.locked {
+        cursor: pointer;
+      }
+
+      @keyframes availablePulse {
+        0%,
+        100% {
+          opacity: 0.45;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.24);
+        }
+      }
+
+      .pulse-ring {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: availablePulse 2.1s ease-in-out infinite;
+      }
+
+      @keyframes rippleExpand {
+        0% {
+          opacity: 0.95;
+          transform: scale(0.75);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(2.8);
+        }
+      }
+
+      .unlock-ripple {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: rippleExpand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        pointer-events: none;
+      }
+
+      @keyframes dustDrift {
+        0% {
+          transform: translate(0px, 0px);
+          opacity: 0.15;
+        }
+        50% {
+          transform: translate(12px, -22px);
+          opacity: 0.65;
+        }
+        100% {
+          transform: translate(-6px, -44px);
+          opacity: 0.12;
+        }
+      }
+
+      .dust-mote {
+        animation: dustDrift var(--dur, 12s) ease-in-out infinite alternate;
+        animation-delay: var(--delay, 0s);
+      }
+
+      .edge-path {
+        transition: stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease;
+      }
+
+      .edge-path.path-highlight {
+        opacity: 1 !important;
+        stroke-width: 3.6px !important;
+      }
+
+      .hud-bar.embedded .back-game-btn {
+        display: none;
+      }
+
+      @media (max-width: 768px) {
+        .hud-title {
+          display: none;
+        }
+        .hud-bar {
+          width: calc(100vw - 16px);
+          justify-content: space-between;
+          gap: 6px;
+          padding: 7px 10px;
+        }
+        .hud-stat {
+          font-size: 0.76rem;
+        }
+        .hud-btn {
+          font-size: 0.72rem;
+          padding: 5px 9px;
+          min-height: 36px;
+        }
+        .zoom-controls {
+          right: max(8px, env(safe-area-inset-right, 0px));
+          bottom: max(66px, calc(env(safe-area-inset-bottom, 0px) + 58px));
+          gap: 4px;
+        }
+        .zoom-btn {
+          width: 34px;
+          height: 34px;
+          font-size: 0.96rem;
+        }
+        .branch-pill {
+          padding: 7px 9px;
+          font-size: 0.74rem;
+          min-height: 40px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hud-bar" aria-label="Thông số cây kỹ năng">
+      <span class="hud-title">Vực Sâu Cổ Ngữ</span>
+      <span class="hud-stat">
+        Pha Lê: <strong class="crystal-val" id="hud-points">5</strong>
+      </span>
+      <span class="hud-stat">
+        <strong>1.240m</strong> (A2)
+      </span>
+      <div class="hud-actions">
+        <button type="button" class="hud-btn" id="btn-reset">Đặt lại</button>
+        <a class="hud-btn back-game-btn" href="./" title="Quay lại Vực Sâu Cổ Ngữ">← Game</a>
+      </div>
+    </header>
+
+    <div class="viewport" id="viewport">
+      <svg
+        id="tree-svg"
+        viewBox="0 0 1600 900"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Cây kỹ năng 46 nút Vực Sâu Cổ Ngữ"
+      >
+        <defs>
+          <radialGradient id="cave-bg" cx="50%" cy="56%" r="64%">
+            <stop offset="0%" stop-color="#1d2220" />
+            <stop offset="58%" stop-color="#141817" />
+            <stop offset="100%" stop-color="#0e1110" />
+          </radialGradient>
+
+          <filter id="stone-grain" x="0%" y="0%" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.72"
+              numOctaves="3"
+              stitchTiles="stitch"
+              result="noise"
+            />
+            <feColorMatrix
+              type="matrix"
+              values="0 0 0 0 0.82
+                      0 0 0 0 0.86
+                      0 0 0 0 0.84
+                      0 0 0 0.05 0"
+            />
+          </filter>
+
+          <filter id="glow-core-blue" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="24" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-core-green" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="24" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-core-red" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="24" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-soft" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="5.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <filter id="glow-beam" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <radialGradient id="fill-core-blue" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#2a5cb0" />
+            <stop offset="65%" stop-color="#132c54" />
+            <stop offset="100%" stop-color="#0b182e" />
+          </radialGradient>
+
+          <radialGradient id="fill-core-green" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#2e7323" />
+            <stop offset="65%" stop-color="#183815" />
+            <stop offset="100%" stop-color="#0d1e0c" />
+          </radialGradient>
+
+          <radialGradient id="fill-core-red" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#8c231e" />
+            <stop offset="65%" stop-color="#401513" />
+            <stop offset="100%" stop-color="#210b0a" />
+          </radialGradient>
+        </defs>
+
+        <!-- Static Backdrop Layer -->
+        <rect x="-400" y="-400" width="2400" height="1700" fill="url(#cave-bg)" />
+        <rect x="0" y="0" width="1600" height="900" filter="url(#stone-grain)" opacity="0.9" />
+
+        <!-- Interactive Pan & Zoom World Group -->
+        <g id="world-group">
+          <g id="bg-seals" opacity="0.1" stroke="#7d8a84" fill="none" stroke-width="1.2">
+            <g transform="translate(800, 545) rotate(45)">
+              <rect x="-250" y="-250" width="500" height="500" />
+              <rect x="-228" y="-228" width="456" height="456" stroke-dasharray="10 8" />
+            </g>
+            <g transform="translate(360, 290) rotate(45)" opacity="0.65">
+              <rect x="-70" y="-70" width="140" height="140" />
+              <rect x="-48" y="-48" width="96" height="96" />
+            </g>
+            <g transform="translate(1240, 290) rotate(45)" opacity="0.65">
+              <rect x="-70" y="-70" width="140" height="140" />
+              <rect x="-48" y="-48" width="96" height="96" />
+            </g>
+            <g transform="translate(800, 820) rotate(45)" opacity="0.55">
+              <rect x="-42" y="-42" width="84" height="84" />
+            </g>
+          </g>
+
+          <!-- Symmetrical Carved Stone Stele Borders -->
+          <g id="stone-borders" stroke="#474e49" fill="none" stroke-width="1.4" opacity="0.72">
+            <path d="M 50 42 H 240 M 252 42 L 266 56 H 510" />
+            <path d="M 1550 42 H 1360 M 1348 42 L 1334 56 H 1090" />
+            <path d="M 50 858 H 240 M 252 858 L 266 844 H 510" />
+            <path d="M 1550 858 H 1360 M 1348 858 L 1334 844 H 1090" />
+
+            <path d="M 64 42 V 858 M 82 64 V 836 M 156 120 V 780 M 176 160 V 740" stroke-width="1.2" />
+            <path d="M 64 120 H 156 L 176 140 M 64 780 H 156 L 176 760" />
+            <path d="M 82 220 H 136 L 156 240 V 320 L 136 340 H 82" />
+            <path d="M 82 560 H 136 L 156 580 V 660 L 136 680 H 82" />
+            <polygon points="118,385 148,450 118,515 88,450" />
+            <polygon points="118,408 136,450 118,492 100,450" stroke-width="1" />
+            <line x1="64" y1="450" x2="185" y2="450" stroke-dasharray="4 5" />
+
+            <path d="M 1536 42 V 858 M 1518 64 V 836 M 1444 120 V 780 M 1424 160 V 740" stroke-width="1.2" />
+            <path d="M 1536 120 H 1444 L 1424 140 M 1536 780 H 1444 L 1424 760" />
+            <path d="M 1518 220 H 1464 L 1444 240 V 320 L 1464 340 H 1518" />
+            <path d="M 1518 560 H 1464 L 1444 580 V 660 L 1464 680 H 1518" />
+            <polygon points="1482,385 1512,450 1482,515 1452,450" />
+            <polygon points="1482,408 1500,450 1482,492 1464,450" stroke-width="1" />
+            <line x1="1415" y1="450" x2="1536" y2="450" stroke-dasharray="4 5" />
+          </g>
+
+          <!-- Astrolabe Concentric Rings centered at (800, 545) -->
+          <g id="astrolabe-rings" fill="none">
+            <circle cx="800" cy="545" r="435" stroke="#4c5450" stroke-width="1.5" />
+            <circle cx="800" cy="545" r="443" stroke="#4c5450" stroke-width="0.8" opacity="0.35" stroke-dasharray="2 10" />
+            <circle cx="800" cy="545" r="355" stroke="#6c7872" stroke-width="1.2" opacity="0.25" />
+            <circle cx="800" cy="545" r="145" stroke="#4c5450" stroke-width="1" opacity="0.24" stroke-dasharray="6 8" />
+            <path d="M 278 190 A 610 610 0 0 0 278 835" stroke="#4c5450" stroke-width="1.2" opacity="0.32" />
+            <path d="M 1322 190 A 610 610 0 0 1 1322 835" stroke="#4c5450" stroke-width="1.2" opacity="0.32" />
+          </g>
+
+          <g id="dust-layer"></g>
+          <g id="edges-layer"></g>
+          <g id="beams-layer"></g>
+          <g id="ripples-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- One-Handed Quick Branch Jump Bar -->
+    <nav class="branch-nav" id="branch-nav" aria-label="Chuyển nhanh theo nhánh kỹ năng">
+      <button type="button" class="branch-pill active" data-focus="all">◎ Toàn bộ</button>
+      <button type="button" class="branch-pill" data-focus="blue">🔵 Đèn</button>
+      <button type="button" class="branch-pill" data-focus="green">🟢 Rễ</button>
+      <button type="button" class="branch-pill" data-focus="red">🔴 Bia</button>
+    </nav>
+
+    <!-- Zoom Controls -->
+    <div class="zoom-controls" aria-label="Điều khiển phóng to thu nhỏ">
+      <button type="button" class="zoom-btn" id="btn-zoom-in" aria-label="Phóng to">+</button>
+      <button type="button" class="zoom-btn" id="btn-zoom-out" aria-label="Thu nhỏ">−</button>
+      <button type="button" class="zoom-btn" id="btn-zoom-reset" aria-label="Cân giữa" title="Cân giữa">⟲</button>
+    </div>
+
+    <!-- Desktop Floating Stone Stele Tooltip -->
+    <div class="tooltip" id="tooltip" role="tooltip">
+      <div class="tt-header">
+        <span class="tt-branch" id="tt-branch">Nhánh Đèn Pha Lê</span>
+        <span class="tt-state" id="tt-state">ĐÃ MỞ</span>
+      </div>
+      <h2 class="tt-name" id="tt-name">Bấc Đèn Dài</h2>
+      <p class="tt-desc" id="tt-desc">Tăng thời lượng đèn pin +15%</p>
+      <div class="tt-footer">
+        <span id="tt-cost">Chi phí: 1 Điểm Pha Lê</span>
+        <span id="tt-hint">Nhấp để mở khóa</span>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Bottom Stone Drawer -->
+    <aside class="mobile-drawer" id="mobile-drawer" aria-label="Chi tiết kỹ năng">
+      <div class="tt-header">
+        <div>
+          <span class="tt-branch" id="md-branch">Nhánh Đèn Pha Lê</span>
+          <span class="tt-state" id="md-state" style="margin-left:6px;">CÓ THỂ MỞ</span>
+        </div>
+        <button type="button" class="drawer-close" id="btn-drawer-close" aria-label="Đóng chi tiết">✕</button>
+      </div>
+      <h2 class="tt-name" id="md-name">Bấc Đèn Dài</h2>
+      <p class="tt-desc" id="md-desc">Tăng thời lượng đèn pin +15%</p>
+      <button type="button" class="drawer-cta" id="btn-drawer-action">✦ Mở khóa (1 Điểm Pha Lê)</button>
+    </aside>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        const BRANCH_META = {
+          root: { label: 'Ấn Khởi Nguyên', color: '#9aa7a1', glow: '#e8efec', dark: '#1c2220' },
+          blue: { label: 'Đèn Pha Lê • Nghe & Ánh Sáng', color: '#3b82f6', glow: '#8fc4ff', dark: '#0f223d' },
+          green: { label: 'Cổ Thụ Rễ Đá • Ghi Nhớ & Sinh Tồn', color: '#4caf38', glow: '#95f56e', dark: '#162d13' },
+          red: { label: 'Bia Cổ Ngữ • Giải Mã & Boss', color: '#c9332b', glow: '#ff7869', dark: '#361311' },
+        };
+
+        const NODES = [
+          { id: 'ROOT', x: 800, y: 545, type: 'root', branch: 'root', parents: [], icon: 'compass', name: 'Ấn Khởi Nguyên', desc: 'Tâm điểm bản đồ Cổ Ngữ, kết nối 3 đại nhánh thám hiểm hang sâu.' },
+          { id: 'CORE_BLUE', x: 800, y: 110, type: 'core', branch: 'blue', parents: ['B5'], tripleBeamFrom: 'B5', icon: 'core_lantern', name: 'Đại Ấn Đèn Pha Lê', desc: 'Thắp sáng cực đại vùng hang động và tối ưu toàn diện kỹ năng Nghe Tiếng Vọng.' },
+          { id: 'CORE_GREEN', x: 423, y: 762, type: 'core', branch: 'green', parents: ['G4'], tripleBeamFrom: 'G4', icon: 'core_tree', name: 'Đại Ấn Cổ Thụ Rễ Đá', desc: 'Củng cố trí nhớ dài hạn SRS, tăng mạnh sức bền sinh tồn tại các Trại Lửa Trại.' },
+          { id: 'CORE_RED', x: 1177, y: 762, type: 'core', branch: 'red', parents: ['R3'], tripleBeamFrom: 'R3', icon: 'core_stele', name: 'Đại Ấn Bia Cổ Ngữ', desc: 'Khai mở sức mạnh phá phong ấn cổ ngữ tối thượng, khuếch đại sát thương đánh Boss.' },
+
+          // Blue (17)
+          { id: 'B1', x: 800, y: 475, type: 'minor', branch: 'blue', parents: ['ROOT'], icon: 'flame', name: 'Bấc Đèn Dài', desc: 'Tăng thời lượng đèn pin +15%.' },
+          { id: 'B2', x: 800, y: 410, type: 'minor', branch: 'blue', parents: ['B1'], icon: 'wave', name: 'Thính Giác Hang Sâu', desc: 'Giảm độ vang khó nghe của Tiếng Vọng.' },
+          { id: 'B3', x: 800, y: 345, type: 'minor', branch: 'blue', parents: ['B2'], icon: 'hourglass', name: 'Nhịp Nghe Chậm', desc: 'Mở nút nghe chậm 0.75x không mất năng lượng.' },
+          { id: 'B4', x: 800, y: 280, type: 'minor', branch: 'blue', parents: ['B3'], icon: 'sun', name: 'Ánh Sáng Xuyên Sương', desc: 'Tăng độ rõ gợi ý hình ảnh trong hang tối.' },
+          { id: 'B5', x: 800, y: 220, type: 'minor', branch: 'blue', parents: ['B4'], icon: 'crystal', name: 'Tâm Pha Lê', desc: 'Combo 5 đúng nạp lại đầy pin đèn.' },
+          { id: 'B1_L', x: 735, y: 440, type: 'minor', branch: 'blue', parents: ['B1'], icon: 'rays', name: 'Tia Sáng Rộng', desc: 'Mở rộng vùng soi trong hang.' },
+          { id: 'B2_L', x: 735, y: 370, type: 'minor', branch: 'blue', parents: ['B2'], icon: 'repeat', name: 'Phát Âm Rõ Nét', desc: 'Tự lặp lại từ sai 1 lần.' },
+          { id: 'B2_L2', x: 675, y: 335, type: 'minor', branch: 'blue', parents: ['B2_L'], icon: 'drop', name: 'Tai Lọc Nhiễu', desc: 'Loại tiếng giọt nước gây nhiễu khi nghe.' },
+          { id: 'B2_L3', x: 615, y: 315, type: 'minor', branch: 'blue', parents: ['B2_L2'], icon: 'sonar', name: 'Bản Đồ Dò Sonar', desc: 'Hiện số từ khó còn lại trong chặng.' },
+          { id: 'B3_L', x: 730, y: 285, type: 'minor', branch: 'blue', parents: ['B2_L', 'B3'], icon: 'eye', name: 'Tập Trung Cao Độ', desc: 'Tạm dừng giảm sáng 5 giây đầu câu.' },
+          { id: 'B4_L', x: 670, y: 220, type: 'minor', branch: 'blue', parents: ['B3_L'], icon: 'ipa', name: 'Đọc Khẩu Hình', desc: 'Hiện kèm phiên âm IPA trong câu nghe.' },
+          { id: 'B1_R', x: 870, y: 450, type: 'minor', branch: 'blue', parents: ['B1'], icon: 'shield', name: 'Chống Chớp Tắt', desc: 'Sai câu đầu không bị tụt pin đèn.' },
+          { id: 'B2_R', x: 870, y: 380, type: 'minor', branch: 'blue', parents: ['B2'], icon: 'bolt', name: 'Phản Xạ Nhanh', desc: 'Thưởng điểm nếu nghe chọn dưới 3 giây.' },
+          { id: 'B3_R', x: 935, y: 395, type: 'minor', branch: 'blue', parents: ['B2_R'], icon: 'battery', name: 'Dây Sạc Dự Phòng', desc: '1 lần hồi 25% pin đèn mỗi map.' },
+          { id: 'B3_R2', x: 985, y: 345, type: 'minor', branch: 'blue', parents: ['B3_R'], icon: 'lantern_sm', name: 'Đèn Lồng Kép', desc: 'Lưu giữ ánh sáng sang chặng kế tiếp.' },
+          { id: 'B3_R3', x: 955, y: 280, type: 'minor', branch: 'blue', parents: ['B3_R2'], icon: 'radio', name: 'Bắt Sóng Bộ Đàm', desc: 'Mở phụ đề 2 từ khóa ở Tầng A2.' },
+          { id: 'B4_R', x: 870, y: 235, type: 'minor', branch: 'blue', parents: ['B4', 'B5'], icon: 'echo', name: 'Hồi Vọng Ký Ức', desc: 'Nghe lại câu ví dụ hoàn toàn miễn phí.' },
+
+          // Green (13)
+          { id: 'G1', x: 726, y: 588, type: 'minor', branch: 'green', parents: ['ROOT'], icon: 'book', name: 'Sổ Tay Rễ Đá', desc: 'Đánh dấu tự động từ hay sai.' },
+          { id: 'G2', x: 661, y: 625, type: 'minor', branch: 'green', parents: ['G1'], icon: 'campfire', name: 'Lửa Trại Ấm', desc: 'Hồi +1 lượt sai tại Trại Lửa Trại.' },
+          { id: 'G3', x: 596, y: 663, type: 'minor', branch: 'green', parents: ['G2'], icon: 'sprout', name: 'Mầm Ghi Nhớ', desc: 'Giảm tần suất hỏi từ đã thuộc kỹ.' },
+          { id: 'G4', x: 531, y: 700, type: 'minor', branch: 'green', parents: ['G3'], icon: 'chain', name: 'Chuỗi Bất Tắt', desc: 'Giữ chuỗi Combo 1 lần khi trả lời trượt.' },
+          { id: 'G1_U', x: 675, y: 520, type: 'minor', branch: 'green', parents: ['G1'], icon: 'pack', name: 'Balo Rộng', desc: 'Mở rộng +20% sức chứa khoáng thạch.' },
+          { id: 'G2_U', x: 610, y: 480, type: 'minor', branch: 'green', parents: ['G1_U'], icon: 'compass_sm', name: 'La Bàn Ôn Tập', desc: 'Báo trước ngày từ sắp quên theo lịch SRS.' },
+          { id: 'G2_U2', x: 545, y: 520, type: 'minor', branch: 'green', parents: ['G2_U'], icon: 'chest', name: 'Rương Cổ Ẩn', desc: 'Tăng tỉ lệ rớt rương thưởng ở Map.' },
+          { id: 'G3_U', x: 570, y: 585, type: 'minor', branch: 'green', parents: ['G2'], icon: 'herb', name: 'Dược Thảo Tỉnh Táo', desc: 'Tăng XP +15% ở chặng đầu.' },
+          { id: 'G4_U', x: 510, y: 620, type: 'minor', branch: 'green', parents: ['G3_U'], icon: 'heart', name: 'Sức Bền Thám Hiểm', desc: 'Giảm hao năng lượng khi làm sai.' },
+          { id: 'G2_D', x: 680, y: 705, type: 'minor', branch: 'green', parents: ['G2'], icon: 'frame', name: 'Liên Kết Hình Ảnh', desc: 'Lưu thẻ tranh trực quan khi ôn tập.' },
+          { id: 'G2_D2', x: 750, y: 745, type: 'minor', branch: 'green', parents: ['G2_D'], icon: 'gem', name: 'Thu Hoạch Khoáng Thạch', desc: '+20% mảnh tinh thể mở kỹ năng.' },
+          { id: 'G3_D', x: 635, y: 765, type: 'minor', branch: 'green', parents: ['G2_D'], icon: 'branch', name: 'Ký Ức Gia Đình Từ', desc: 'Gom từ đồng họ trong thẻ ôn.' },
+          { id: 'G3_D2', x: 575, y: 790, type: 'minor', branch: 'green', parents: ['G3_D'], icon: 'star', name: 'Tích Tụ Kinh Nghiệm', desc: 'x1.5 XP khi hoàn thành Boss Map.' },
+
+          // Red (12)
+          { id: 'R1', x: 878, y: 590, type: 'minor', branch: 'red', parents: ['ROOT'], icon: 'pickaxe', name: 'Mũi Cuốc Sắc', desc: '+10% sát thương lên Boss khi trả lời đúng.' },
+          { id: 'R2', x: 952, y: 633, type: 'minor', branch: 'red', parents: ['R1'], icon: 'tag', name: 'Soi Từ Loại', desc: 'Hiện nhãn N/V/Adj khi giải bia đá.' },
+          { id: 'R3', x: 1045, y: 686, type: 'minor', branch: 'red', parents: ['R2'], icon: 'seal', name: 'Phá Phong Ấn', desc: 'Gây x2 sát thương khi đúng 3 câu liên tiếp.' },
+          { id: 'R1_U', x: 950, y: 535, type: 'minor', branch: 'red', parents: ['R1'], icon: 'letter', name: 'Đục Chữ Đầu', desc: 'Mở gợi ý ký tự đầu tiên khi ghép chữ.' },
+          { id: 'R1_U2', x: 1015, y: 485, type: 'minor', branch: 'red', parents: ['R1_U'], icon: 'shatter', name: 'Loại Đá Nhiễu', desc: 'Loại bỏ 1 đáp án sai mỗi map.' },
+          { id: 'R2_U', x: 1030, y: 580, type: 'minor', branch: 'red', parents: ['R2'], icon: 'lens', name: 'Kính Lúp Cổ Ngữ', desc: 'Highlight từ nối logic ở Tầng B1.' },
+          { id: 'R2_U2', x: 1095, y: 530, type: 'minor', branch: 'red', parents: ['R2_U'], icon: 'key', name: 'Bẻ Khóa Cụm Từ', desc: 'Gợi ý nghĩa của Phrasal Verb.' },
+          { id: 'R1_D', x: 878, y: 675, type: 'minor', branch: 'red', parents: ['R1'], icon: 'trap', name: 'Phá Bẫy Cú Pháp', desc: 'Giảm phạt thời gian khi điền sai.' },
+          { id: 'R1_D2', x: 878, y: 745, type: 'minor', branch: 'red', parents: ['R1_D'], icon: 'scroll', name: 'Đọc Lướt Bia Đá', desc: '+3 giây suy nghĩ ở câu đọc hiểu B1.' },
+          { id: 'R1_D3', x: 878, y: 815, type: 'minor', branch: 'red', parents: ['R1_D2'], icon: 'blade', name: 'Đòn Quyết Định', desc: 'Kết liễu Boss ngay khi còn dưới 15% máu.' },
+          { id: 'R2_D', x: 952, y: 725, type: 'minor', branch: 'red', parents: ['R2'], icon: 'link', name: 'Nhận Diện Collocation', desc: 'Tô sáng cặp từ cố định hay đi chung.' },
+          { id: 'R2_D2', x: 995, y: 785, type: 'minor', branch: 'red', parents: ['R2_D'], icon: 'translate', name: 'Dịch Nhanh Ngữ Cảnh', desc: 'Xem nghĩa câu ví dụ ngay sau khi trả lời.' },
+        ];
+
+        const NODE_MAP = new Map(NODES.map((n) => [n.id, n]));
+
+        const DEMO_UNLOCKED = [
+          'ROOT',
+          'B1', 'B2', 'B3', 'B4', 'B5',
+          'B1_L', 'B2_L', 'B2_L2', 'B3_L',
+          'B1_R', 'B2_R', 'B3_R', 'B4_R',
+          'CORE_BLUE',
+          'G1', 'G2', 'G3', 'G4',
+          'G1_U', 'G2_D', 'G3_D', 'G3_D2',
+          'CORE_GREEN',
+          'R1', 'R2', 'R3',
+          'R1_D', 'R1_D2', 'R1_D3', 'R2_D',
+          'CORE_RED',
+        ];
+        const DEMO_MAXED = ['G3_D2'];
+        const INITIAL_POINTS = 5;
+
+        let points = INITIAL_POINTS;
+        let unlockedSet = new Set(DEMO_UNLOCKED);
+        let maxedSet = new Set(DEMO_MAXED);
+        let selectedNodeId = null;
+
+        function getIconMarkup(iconName) {
+          switch (iconName) {
+            case 'compass':
+              return `<circle cx="0" cy="0" r="10" stroke-width="1.3" opacity="0.6" /><polygon points="0,-13 3.5,-3.5 13,0 3.5,3.5 0,13 -3.5,3.5 -13,0 -3.5,-3.5" stroke-width="1.4" /><circle cx="0" cy="0" r="2.2" fill="currentColor" stroke="none" />`;
+            case 'core_lantern':
+              return `<path d="M 0 -28 V -22 M -9 -22 H 9 M -12 -14 H 12 L 15 10 H -15 Z M -11 10 L -14 18 H 14 L 11 10" stroke-width="2" /><path d="M 0 -9 C 4 -4 4 3 0 6 C -4 3 -4 -4 0 -9 Z" stroke-width="1.8" /><path d="M -23 -6 L -18 -4 M 23 -6 L 18 -4 M -24 6 L -18 4 M 24 6 L 18 4 M -17 -20 L -13 -16 M 17 -20 L 13 -16" stroke-width="1.5" opacity="0.85" />`;
+            case 'core_tree':
+              return `<path d="M 0 14 V -16 M 0 -6 L -12 -15 M 0 -10 L 11 -18 M 0 2 L -14 -4 M 0 -1 L 13 -7" stroke-width="2" /><path d="M 0 14 C -5 18 -14 18 -20 22 M 0 14 C 5 18 14 18 20 22 M 0 14 C -3 20 -6 24 -10 27 M 0 14 C 3 20 6 24 10 27" stroke-width="1.8" /><circle cx="0" cy="-16" r="14" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7" />`;
+            case 'core_stele':
+              return `<g transform="rotate(45)"><rect x="-18" y="-18" width="36" height="36" stroke-width="2" /><rect x="-12" y="-12" width="24" height="24" stroke-width="1.2" opacity="0.7" /></g><path d="M 0 -12 V 12 M -7 -4 L 0 -10 L 7 -4 M -6 5 L 0 11 L 6 5 M -8 0 H 8" stroke-width="1.8" />`;
+            case 'flame':
+              return `<path d="M 0 -8 C 4 -3 5 1 4 4 C 3 7 -3 7 -4 4 C -5 1 -3 -3 0 -8 Z M 0 0 V 5" stroke-width="1.4" />`;
+            case 'wave':
+              return `<path d="M -7 0 Q -3.5 -6 0 0 T 7 0 M -5 4 Q 0 8 5 4" stroke-width="1.4" />`;
+            case 'hourglass':
+              return `<path d="M -5 -7 H 5 L 0 0 L 5 7 H -5 L 0 0 Z" stroke-width="1.35" />`;
+            case 'sun':
+              return `<circle cx="0" cy="0" r="3.5" stroke-width="1.4" /><path d="M 0 -8 V -6 M 0 6 V 8 M -8 0 H -6 M 6 0 H 8 M -6 -6 L -4.5 -4.5 M 4.5 4.5 L 6 6 M 6 -6 L 4.5 -4.5 M -4.5 4.5 L -6 6" stroke-width="1.3" />`;
+            case 'crystal':
+              return `<polygon points="0,-8 6,-1 0,8 -6,-1" stroke-width="1.4" /><path d="M 0 -8 V 8 M -6 -1 H 6" stroke-width="1" opacity="0.7" />`;
+            case 'rays':
+              return `<path d="M -6 5 L 0 -6 L 6 5 M -3 5 L 0 -1 L 3 5 M -8 7 H 8" stroke-width="1.35" />`;
+            case 'repeat':
+              return `<path d="M -5 -2 A 5.5 5.5 0 0 1 5 -2 M 5 2 A 5.5 5.5 0 0 1 -5 2 M 3 -4 L 6 -2 L 3 0 M -3 4 L -6 2 L -3 0" stroke-width="1.35" />`;
+            case 'drop':
+              return `<path d="M 0 -7 C 4 -1 5 2 4 5 A 4.2 4.2 0 0 1 -4 5 C -5 2 -4 -1 0 -7 Z M -6 6 L 6 -6" stroke-width="1.3" />`;
+            case 'sonar':
+              return `<circle cx="0" cy="0" r="2.2" stroke-width="1.3" /><path d="M -5 -4 A 6.5 6.5 0 0 0 -5 4 M 5 -4 A 6.5 6.5 0 0 1 5 4 M -8 -6 A 10 10 0 0 0 -8 6 M 8 -6 A 10 10 0 0 1 8 6" stroke-width="1.2" />`;
+            case 'eye':
+              return `<path d="M -8 0 Q 0 -6 8 0 Q 0 6 -8 0 Z" stroke-width="1.4" /><circle cx="0" cy="0" r="2.3" stroke-width="1.3" />`;
+            case 'ipa':
+              return `<path d="M -6 5 L -2 -6 M 2 -6 L 6 5 M -4 1 H 4 M -7 -6 H -5 M 5 -6 H 7" stroke-width="1.35" />`;
+            case 'shield':
+              return `<path d="M 0 -7 L 6 -4 V 1 C 6 5 3 7 0 8 C -3 7 -6 5 -6 1 V -4 Z" stroke-width="1.4" />`;
+            case 'bolt':
+              return `<polyline points="1,-8 -4,1 1,1 -1,8 5,-1 0,-1" stroke-width="1.4" />`;
+            case 'battery':
+              return `<rect x="-5" y="-5" width="10" height="11" rx="1" stroke-width="1.35" /><path d="M -2 -7 H 2 M -2 1 H 2 M 0 -1 V 3" stroke-width="1.3" />`;
+            case 'lantern_sm':
+              return `<rect x="-4" y="-4" width="8" height="9" stroke-width="1.35" /><path d="M -6 -4 H 6 M -6 5 H 6 M 0 -7 V -4 M 0 -1 V 2" stroke-width="1.3" />`;
+            case 'radio':
+              return `<rect x="-6" y="-2" width="12" height="8" stroke-width="1.35" /><path d="M -3 -2 L 3 -7 M -3 2 H 0 M 3 2 H 4" stroke-width="1.3" />`;
+            case 'echo':
+              return `<path d="M -6 0 L -2 -3 V 3 Z M 1 -4 A 5 5 0 0 1 1 4 M 4 -6 A 8 8 0 0 1 4 6" stroke-width="1.35" />`;
+            case 'book':
+              return `<path d="M -7 -5 Q -3 -6 0 -4 Q 3 -6 7 -5 V 5 Q 3 4 0 6 Q -3 4 -7 5 Z M 0 -4 V 6" stroke-width="1.3" />`;
+            case 'campfire':
+              return `<path d="M -6 6 L 6 2 M -6 2 L 6 6 M 0 -7 C 3 -3 3 0 0 2 C -3 0 -3 -3 0 -7 Z" stroke-width="1.35" />`;
+            case 'sprout':
+              return `<path d="M 0 7 V -3 M 0 1 C -5 1 -6 -4 -2 -5 C 0 -5 0 -2 0 1 M 0 -1 C 5 -1 6 -6 2 -7 C 0 -7 0 -4 0 -1" stroke-width="1.35" />`;
+            case 'chain':
+              return `<rect x="-7" y="-3" width="7" height="5" rx="2.5" stroke-width="1.35" /><rect x="0" y="-2" width="7" height="5" rx="2.5" stroke-width="1.35" />`;
+            case 'pack':
+              return `<rect x="-5" y="-4" width="10" height="10" rx="2" stroke-width="1.35" /><path d="M -3 -4 V -6 A 3 2 0 0 1 3 -6 V -4 M -5 1 H 5" stroke-width="1.3" />`;
+            case 'compass_sm':
+              return `<circle cx="0" cy="0" r="6.5" stroke-width="1.3" /><polygon points="0,-4.5 2,0 0,4.5 -2,0" stroke-width="1.2" />`;
+            case 'chest':
+              return `<rect x="-6" y="-4" width="12" height="9" stroke-width="1.35" /><path d="M -6 0 H 6 M 0 -1 V 2" stroke-width="1.35" />`;
+            case 'herb':
+              return `<path d="M 0 7 V -6 M 0 2 L -5 -1 M 0 -1 L 5 -4 M 0 -3 L -4 -6" stroke-width="1.35" />`;
+            case 'heart':
+              return `<path d="M 0 6 C -6 2 -7 -3 -4 -5 C -2 -6 0 -4 0 -3 C 0 -4 2 -6 4 -5 C 7 -3 6 2 0 6 Z" stroke-width="1.35" />`;
+            case 'frame':
+              return `<rect x="-6" y="-5" width="12" height="10" stroke-width="1.35" /><polyline points="-5,3 -1,-1 2,2 4,0 6,3" stroke-width="1.2" />`;
+            case 'gem':
+              return `<polygon points="-4,-6 4,-6 7,-1 0,7 -7,-1" stroke-width="1.35" /><line x1="-7" y1="-1" x2="7" y2="-1" stroke-width="1" />`;
+            case 'branch':
+              return `<circle cx="0" cy="-5" r="2" stroke-width="1.2" /><circle cx="-5" cy="4" r="2" stroke-width="1.2" /><circle cx="5" cy="4" r="2" stroke-width="1.2" /><path d="M 0 -3 V 0 L -4 2 M 0 0 L 4 2" stroke-width="1.2" />`;
+            case 'star':
+              return `<polygon points="0,-7.5 2.2,-2.2 7.5,-2.2 3.2,1.2 4.8,6.8 0,3.4 -4.8,6.8 -3.2,1.2 -7.5,-2.2 -2.2,-2.2" stroke-width="1.3" />`;
+            case 'pickaxe':
+              return `<path d="M -6 6 L 5 -5 M -3 -6 Q 3 -5 6 2" stroke-width="1.5" />`;
+            case 'tag':
+              return `<polygon points="-6,-4 1,-4 6,1 1,6 -6,6" stroke-width="1.35" /><circle cx="-2.5" cy="1" r="1.2" fill="currentColor" stroke="none" />`;
+            case 'seal':
+              return `<polygon points="0,-7 7,0 0,7 -7,0" stroke-width="1.4" /><path d="M -3 0 H 3 M 0 -3 V 3" stroke-width="1.3" />`;
+            case 'letter':
+              return `<path d="M -4 6 L 0 -6 L 4 6 M -2.5 2 H 2.5" stroke-width="1.4" />`;
+            case 'shatter':
+              return `<path d="M -6 -5 L 6 5 M -6 5 L 6 -5 M 0 -7 V -4 M 0 4 V 7" stroke-width="1.35" />`;
+            case 'lens':
+              return `<circle cx="-1.5" cy="-1.5" r="4.5" stroke-width="1.4" /><line x1="2" y1="2" x2="6.5" y2="6.5" stroke-width="1.6" />`;
+            case 'key':
+              return `<circle cx="-3" cy="-2" r="3.2" stroke-width="1.4" /><path d="M 0 0 L 6 6 M 4 4 L 6 2 M 2 2 L 4 0" stroke-width="1.4" />`;
+            case 'trap':
+              return `<polyline points="-6,4 -3,-4 0,3 3,-4 6,4" stroke-width="1.4" /><line x1="-7" y1="6" x2="7" y2="6" stroke-width="1.2" />`;
+            case 'scroll':
+              return `<rect x="-5" y="-6" width="10" height="12" rx="1.5" stroke-width="1.35" /><path d="M -2.5 -2 H 2.5 M -2.5 1 H 2.5 M -2.5 4 H 1" stroke-width="1.2" />`;
+            case 'blade':
+              return `<path d="M -6 6 L 6 -6 M 2 -6 H 6 V -2 M -4 1 L -1 4" stroke-width="1.5" />`;
+            case 'link':
+              return `<path d="M -2 -3 L 3 -3 A 3 3 0 0 1 3 3 H -2 M 2 3 H -3 A 3 3 0 0 1 -3 -3 H 2" stroke-width="1.35" />`;
+            case 'translate':
+              return `<path d="M -6 -4 H 0 M -3 -6 V -4 M -5 -4 C -4 0 -2 2 0 3 M -1 -4 C -2 0 -4 2 -6 3 M 1 6 L 4 -1 L 7 6 M 2 4 H 6" stroke-width="1.2" />`;
+            default:
+              return `<circle cx="0" cy="0" r="4" stroke-width="1.4" />`;
+          }
+        }
+
+        function getNodeState(node) {
+          if (maxedSet.has(node.id)) return 'maxed';
+          if (unlockedSet.has(node.id)) return 'unlocked';
+          if (node.parents.length === 0) return 'unlocked';
+          const canUnlock = node.parents.some((pid) => unlockedSet.has(pid) || maxedSet.has(pid));
+          return canUnlock ? 'available' : 'locked';
+        }
+
+        function getPathEdgesToRoot(targetId) {
+          const edgeKeys = new Set();
+          const visited = new Set();
+          const queue = [targetId];
+          while (queue.length > 0) {
+            const currId = queue.shift();
+            if (visited.has(currId)) continue;
+            visited.add(currId);
+            const node = NODE_MAP.get(currId);
+            if (!node) continue;
+            for (const pid of node.parents) {
+              edgeKeys.add(`${pid}->${currId}`);
+              queue.push(pid);
+            }
+          }
+          return edgeKeys;
+        }
+
+        let audioCtx = null;
+        function playChime(freq) {
+          try {
+            if (!audioCtx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) audioCtx = new Ctx();
+            }
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.18);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          } catch {
+            // ignore
+          }
+        }
+
+        const svg = document.getElementById('tree-svg');
+        const worldGroup = document.getElementById('world-group');
+        const edgesLayer = document.getElementById('edges-layer');
+        const beamsLayer = document.getElementById('beams-layer');
+        const ripplesLayer = document.getElementById('ripples-layer');
+        const nodesLayer = document.getElementById('nodes-layer');
+        const dustLayer = document.getElementById('dust-layer');
+        const hudPoints = document.getElementById('hud-points');
+        const tooltip = document.getElementById('tooltip');
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const branchNav = document.getElementById('branch-nav');
+
+        function el(tag, attrs = {}) {
+          const node = document.createElementNS(SVG_NS, tag);
+          for (const [k, v] of Object.entries(attrs)) {
+            node.setAttribute(k, String(v));
+          }
+          return node;
+        }
+
+        function isCompactMobile() {
+          return window.innerWidth <= 768 || window.innerHeight > window.innerWidth;
+        }
+
+        // Responsive ViewBox: Full 1600x900 on landscape/desktop; tight portrait framing on mobile so nodes are BIG & tappable!
+        function syncResponsiveViewBox() {
+          if (isCompactMobile()) {
+            svg.setAttribute('viewBox', '320 20 960 880');
+          } else {
+            svg.setAttribute('viewBox', '0 0 1600 900');
+          }
+        }
+
+        function spawnDust() {
+          dustLayer.innerHTML = '';
+          const colors = ['#8fc4ff', '#95f56e', '#ff7869', '#d8b343', '#cbd8d2'];
+          for (let i = 0; i < 30; i++) {
+            const x = 350 + Math.random() * 900;
+            const y = 70 + Math.random() * 780;
+            const r = 1.2 + Math.random() * 1.8;
+            const dot = el('circle', {
+              cx: x.toFixed(1),
+              cy: y.toFixed(1),
+              r: r.toFixed(1),
+              fill: colors[i % colors.length],
+              class: 'dust-mote',
+            });
+            dot.style.setProperty('--dur', `${8 + Math.random() * 10}s`);
+            dot.style.setProperty('--delay', `${-Math.random() * 10}s`);
+            dustLayer.appendChild(dot);
+          }
+        }
+
+        function spawnRipple(x, y, color) {
+          const ring = el('circle', {
+            cx: x,
+            cy: y,
+            r: 22,
+            fill: 'none',
+            stroke: color,
+            'stroke-width': 3.2,
+            filter: 'url(#glow-soft)',
+            class: 'unlock-ripple',
+          });
+          ripplesLayer.appendChild(ring);
+          window.setTimeout(() => ring.remove(), 700);
+        }
+
+        const edgeElements = new Map();
+
+        function renderTree() {
+          edgesLayer.innerHTML = '';
+          beamsLayer.innerHTML = '';
+          nodesLayer.innerHTML = '';
+          edgeElements.clear();
+          hudPoints.textContent = String(points);
+
+          // 1. Edges & Triple Core Beams
+          for (const node of NODES) {
+            const childState = getNodeState(node);
+            const meta = BRANCH_META[node.branch];
+
+            for (const pid of node.parents) {
+              const parent = NODE_MAP.get(pid);
+              if (!parent) continue;
+              const parentState = getNodeState(parent);
+              const isLit =
+                (parentState === 'unlocked' || parentState === 'maxed') &&
+                (childState === 'unlocked' || childState === 'maxed');
+              const isReachable =
+                (parentState === 'unlocked' || parentState === 'maxed') &&
+                childState === 'available';
+
+              const key = `${pid}->${node.id}`;
+
+              if (node.tripleBeamFrom === pid) {
+                const dx = node.x - parent.x;
+                const dy = node.y - parent.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const offsets = [-7, 0, 7];
+                const widths = [1.5, 2.5, 1.5];
+
+                const group = el('g', { 'data-edge': key });
+                offsets.forEach((off, idx) => {
+                  const line = el('line', {
+                    x1: (parent.x + nx * off).toFixed(1),
+                    y1: (parent.y + ny * off).toFixed(1),
+                    x2: (node.x + nx * off).toFixed(1),
+                    y2: (node.y + ny * off).toFixed(1),
+                    stroke: isLit ? (idx === 1 ? meta.glow : meta.color) : '#3f4643',
+                    'stroke-width': widths[idx],
+                    opacity: isLit ? (idx === 1 ? 0.98 : 0.78) : 0.5,
+                    filter: isLit ? 'url(#glow-beam)' : '',
+                    class: 'edge-path',
+                  });
+                  group.appendChild(line);
+                });
+                beamsLayer.appendChild(group);
+                edgeElements.set(key, Array.from(group.children));
+              } else {
+                const line = el('line', {
+                  x1: parent.x,
+                  y1: parent.y,
+                  x2: node.x,
+                  y2: node.y,
+                  stroke: isLit ? meta.color : isReachable ? '#7d8a84' : '#3f4643',
+                  'stroke-width': isLit ? 2.5 : isReachable ? 1.9 : 1.5,
+                  opacity: isLit ? 0.92 : isReachable ? 0.74 : 0.55,
+                  filter: isLit ? 'url(#glow-soft)' : '',
+                  class: 'edge-path',
+                });
+                edgesLayer.appendChild(line);
+                edgeElements.set(key, [line]);
+              }
+            }
+          }
+
+          // 2. Nodes (with invisible enlarged mobile touch hit-targets!)
+          for (const node of NODES) {
+            const state = getNodeState(node);
+            const meta = BRANCH_META[node.branch];
+            const isSelected = selectedNodeId === node.id;
+
+            const g = el('g', {
+              transform: `translate(${node.x}, ${node.y})`,
+              class: `skill-node ${state}${isSelected ? ' selected' : ''}`,
+              'data-id': node.id,
+              tabindex: '0',
+              role: 'button',
+              'aria-label': `${node.name} — ${state}`,
+            });
+
+            const scaleG = el('g', { class: 'node-scale' });
+
+            // Enlarged invisible touch hit target for reliable mobile thumb tapping!
+            scaleG.appendChild(
+              el('circle', {
+                cx: 0,
+                cy: 0,
+                r: node.type === 'core' ? 56 : node.type === 'root' ? 34 : 28,
+                fill: 'transparent',
+                stroke: 'none',
+              }),
+            );
+
+            if (isSelected) {
+              scaleG.appendChild(
+                el('circle', {
+                  cx: 0,
+                  cy: 0,
+                  r: node.type === 'core' ? 56 : node.type === 'root' ? 33 : 24,
+                  fill: 'none',
+                  stroke: '#ffffff',
+                  'stroke-width': 2,
+                  'stroke-dasharray': '5 4',
+                  opacity: 0.9,
+                }),
+              );
+            }
+
+            if (node.type === 'core') {
+              const r = 48;
+              const isLit = state === 'unlocked' || state === 'maxed';
+              const filterId =
+                node.branch === 'blue'
+                  ? 'url(#glow-core-blue)'
+                  : node.branch === 'green'
+                    ? 'url(#glow-core-green)'
+                    : 'url(#glow-core-red)';
+              const fillId =
+                node.branch === 'blue'
+                  ? 'url(#fill-core-blue)'
+                  : node.branch === 'green'
+                    ? 'url(#fill-core-green)'
+                    : 'url(#fill-core-red)';
+
+              if (isLit) {
+                scaleG.appendChild(
+                  el('circle', { cx: 0, cy: 0, r: r + 8, fill: meta.color, opacity: 0.32, filter: filterId }),
+                );
+              }
+              scaleG.appendChild(
+                el('circle', {
+                  cx: 0,
+                  cy: 0,
+                  r,
+                  fill: isLit ? fillId : '#151918',
+                  stroke: isLit ? meta.glow : '#545c59',
+                  'stroke-width': 2.8,
+                  filter: isLit ? 'url(#glow-soft)' : '',
+                }),
+              );
+              scaleG.appendChild(
+                el('circle', {
+                  cx: 0,
+                  cy: 0,
+                  r: r - 6,
+                  fill: 'none',
+                  stroke: isLit ? meta.color : '#3d4441',
+                  'stroke-width': 1.4,
+                  opacity: 0.9,
+                }),
+              );
+              scaleG.appendChild(
+                el('circle', {
+                  cx: 0,
+                  cy: 0,
+                  r: r - 11,
+                  fill: 'none',
+                  stroke: isLit ? meta.glow : '#3d4441',
+                  'stroke-width': 0.9,
+                  'stroke-dasharray': '3 6',
+                  opacity: 0.45,
+                }),
+              );
+
+              const iconG = el('g', {
+                stroke: isLit ? '#f2f7f5' : '#68706d',
+                fill: 'none',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+              });
+              iconG.innerHTML = getIconMarkup(node.icon);
+              scaleG.appendChild(iconG);
+            } else if (node.type === 'root') {
+              const r = 26;
+              scaleG.appendChild(
+                el('circle', { cx: 0, cy: 0, r, fill: '#1b201f', stroke: '#aebbb5', 'stroke-width': 2.2, filter: 'url(#glow-soft)' }),
+              );
+              scaleG.appendChild(
+                el('circle', { cx: 0, cy: 0, r: r - 4.5, fill: 'none', stroke: '#6a7570', 'stroke-width': 1.1 }),
+              );
+              const iconG = el('g', { stroke: '#e8efec', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+              iconG.innerHTML = getIconMarkup(node.icon);
+              scaleG.appendChild(iconG);
+            } else {
+              const r = 17;
+              if (state === 'available') {
+                scaleG.appendChild(
+                  el('circle', { cx: 0, cy: 0, r: r + 4, fill: 'none', stroke: '#e8efec', 'stroke-width': 1.6, class: 'pulse-ring' }),
+                );
+              }
+              const fill =
+                state === 'maxed' ? '#2e2410' : state === 'unlocked' ? meta.dark : state === 'available' ? '#1f2624' : '#141817';
+              const outerStroke =
+                state === 'maxed' ? '#d8b343' : state === 'unlocked' ? meta.glow : state === 'available' ? '#d9e5e0' : '#545c59';
+              const innerStroke =
+                state === 'maxed' ? '#f5dc82' : state === 'unlocked' ? meta.color : '#3b423f';
+
+              scaleG.appendChild(
+                el('circle', {
+                  cx: 0,
+                  cy: 0,
+                  r,
+                  fill,
+                  stroke: outerStroke,
+                  'stroke-width': state === 'maxed' ? 2.4 : state === 'unlocked' ? 2.1 : 1.6,
+                  filter: state === 'unlocked' || state === 'maxed' ? 'url(#glow-soft)' : '',
+                }),
+              );
+              scaleG.appendChild(
+                el('circle', { cx: 0, cy: 0, r: r - 3.5, fill: 'none', stroke: innerStroke, 'stroke-width': state === 'maxed' ? 1.3 : 0.9, opacity: state === 'locked' ? 0.5 : 0.9 }),
+              );
+
+              const iconG = el('g', {
+                stroke: state === 'maxed' ? '#fff2c2' : state === 'unlocked' || state === 'available' ? '#e8efec' : '#68706d',
+                fill: 'none',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+              });
+              iconG.innerHTML = getIconMarkup(node.icon);
+              scaleG.appendChild(iconG);
+            }
+
+            g.appendChild(scaleG);
+
+            // Desktop Hover Tooltip (mouse only)
+            g.addEventListener('pointerenter', (e) => {
+              if (e.pointerType === 'mouse' && !isCompactMobile()) showDesktopTooltip(node, e);
+            });
+            g.addEventListener('pointermove', (e) => {
+              if (e.pointerType === 'mouse' && !isCompactMobile()) positionTooltip(e);
+            });
+            g.addEventListener('pointerleave', (e) => {
+              if (e.pointerType === 'mouse' && !isCompactMobile()) hideDesktopTooltip();
+            });
+
+            // Unified Tap / Click Handler (Touch opens Mobile Drawer; Mouse unlocks directly!)
+            g.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (isCompactMobile() || e.pointerType === 'touch') {
+                openMobileDrawer(node);
+              } else {
+                unlockOrMasterNode(node, e);
+              }
+            });
+
+            nodesLayer.appendChild(g);
+          }
+
+          if (selectedNodeId) highlightPath(selectedNodeId);
+        }
+
+        // ==================== PATH HIGHLIGHT, DESKTOP TOOLTIP & MOBILE DRAWER ====================
+        let highlightedEdges = [];
+
+        function clearHighlight() {
+          for (const line of highlightedEdges) line.classList.remove('path-highlight');
+          highlightedEdges = [];
+        }
+
+        function highlightPath(nodeId) {
+          clearHighlight();
+          const pathKeys = getPathEdgesToRoot(nodeId);
+          for (const key of pathKeys) {
+            const lines = edgeElements.get(key);
+            if (!lines) continue;
+            for (const ln of lines) {
+              ln.classList.add('path-highlight');
+              highlightedEdges.push(ln);
+            }
+          }
+        }
+
+        function getStateMeta(node, state) {
+          const meta = BRANCH_META[node.branch];
+          const labels = {
+            unlocked: { text: 'ĐÃ MỞ KHÓA', color: meta.glow },
+            maxed: { text: 'ĐẠT TỐI ĐA', color: '#d8b343' },
+            available: { text: 'CÓ THỂ MỞ', color: '#e8efec' },
+            locked: { text: 'ĐANG KHÓA', color: '#7b8580' },
+          };
+          return { meta, st: labels[state] };
+        }
+
+        function showDesktopTooltip(node, event) {
+          highlightPath(node.id);
+          const state = getNodeState(node);
+          const { meta, st } = getStateMeta(node, state);
+
+          tooltip.style.borderColor = state === 'maxed' ? '#d8b343' : state === 'locked' ? '#545c59' : meta.color;
+          document.getElementById('tt-branch').textContent = meta.label;
+          document.getElementById('tt-branch').style.color = meta.glow;
+          const stEl = document.getElementById('tt-state');
+          stEl.textContent = st.text;
+          stEl.style.color = st.color;
+          document.getElementById('tt-name').textContent = node.name;
+          document.getElementById('tt-desc').textContent = node.desc;
+
+          const costEl = document.getElementById('tt-cost');
+          const hintEl = document.getElementById('tt-hint');
+          if (node.type === 'root') {
+            costEl.textContent = 'Điểm khởi nguồn';
+            hintEl.textContent = '';
+          } else if (state === 'maxed') {
+            costEl.textContent = 'Cấp tối đa';
+            hintEl.textContent = '✦ Hoàn mỹ';
+          } else if (state === 'unlocked') {
+            costEl.textContent = 'Đã kích hoạt';
+            hintEl.textContent = points > 0 && node.type === 'minor' ? 'Nhấp để Tinh Luyện (Vàng)' : '';
+          } else if (state === 'available') {
+            costEl.textContent = 'Chi phí: 1 Điểm Pha Lê';
+            hintEl.textContent = points > 0 ? 'Nhấp để mở khóa' : 'Hết Điểm Pha Lê';
+          } else {
+            costEl.textContent = 'Chi phí: 1 Điểm Pha Lê';
+            hintEl.textContent = 'Cần mở nút trước đó';
+          }
+
+          tooltip.classList.add('visible');
+          positionTooltip(event);
+        }
+
+        function positionTooltip(event) {
+          if (!event || typeof event.clientX !== 'number') return;
+          const pad = 16;
+          const rect = tooltip.getBoundingClientRect();
+          let left = event.clientX + 20;
+          let top = event.clientY - rect.height / 2;
+          if (left + rect.width + pad > window.innerWidth) left = event.clientX - rect.width - 20;
+          if (left < pad) left = pad;
+          if (top < 64) top = 64;
+          if (top + rect.height + pad > window.innerHeight) top = window.innerHeight - rect.height - pad;
+          tooltip.style.left = `${Math.round(left)}px`;
+          tooltip.style.top = `${Math.round(top)}px`;
+        }
+
+        function hideDesktopTooltip() {
+          if (!selectedNodeId) clearHighlight();
+          tooltip.classList.remove('visible');
+        }
+
+        function openMobileDrawer(node) {
+          selectedNodeId = node.id;
+          renderTree();
+          const state = getNodeState(node);
+          const { meta, st } = getStateMeta(node, state);
+
+          mobileDrawer.style.borderColor = state === 'maxed' ? '#d8b343' : state === 'locked' ? '#545c59' : meta.color;
+          const brEl = document.getElementById('md-branch');
+          brEl.textContent = meta.label;
+          brEl.style.color = meta.glow;
+
+          const stEl = document.getElementById('md-state');
+          stEl.textContent = st.text;
+          stEl.style.color = st.color;
+
+          document.getElementById('md-name').textContent = node.name;
+          document.getElementById('md-desc').textContent = node.desc;
+
+          const cta = document.getElementById('btn-drawer-action');
+          cta.style.borderColor = meta.color;
+          cta.style.background = meta.dark;
+
+          if (node.type === 'root') {
+            cta.textContent = '✦ Tâm điểm đã kích hoạt';
+            cta.disabled = true;
+          } else if (state === 'maxed') {
+            cta.textContent = '✦ Đã đạt tối đa (Hoàn mỹ)';
+            cta.style.borderColor = '#d8b343';
+            cta.disabled = true;
+          } else if (state === 'available') {
+            cta.textContent = points > 0 ? '✦ Mở khóa kỹ năng (1 Điểm Pha Lê)' : '🔒 Hết Điểm Pha Lê';
+            cta.disabled = points <= 0;
+          } else if (state === 'unlocked') {
+            if (node.type === 'minor') {
+              cta.textContent = points > 0 ? '★ Tinh luyện cấp Vàng (1 Điểm Pha Lê)' : '✅ Đã mở khóa';
+              cta.style.borderColor = '#d8b343';
+              cta.disabled = points <= 0;
+            } else {
+              cta.textContent = '✅ Đại Ấn đã thức tỉnh';
+              cta.disabled = true;
+            }
+          } else {
+            cta.textContent = '🔒 Cần mở nút liền trước';
+            cta.style.background = '#1b201f';
+            cta.style.borderColor = '#4a524f';
+            cta.disabled = true;
+          }
+
+          mobileDrawer.classList.add('open');
+          branchNav.classList.add('shifted');
+        }
+
+        function closeMobileDrawer() {
+          selectedNodeId = null;
+          mobileDrawer.classList.remove('open');
+          branchNav.classList.remove('shifted');
+          clearHighlight();
+          renderTree();
+        }
+
+        function unlockOrMasterNode(node, event) {
+          const state = getNodeState(node);
+          const meta = BRANCH_META[node.branch];
+
+          if (state === 'available' && points > 0) {
+            points -= 1;
+            unlockedSet.add(node.id);
+            playChime(node.branch === 'blue' ? 587 : node.branch === 'green' ? 523 : 440);
+            spawnRipple(node.x, node.y, meta.glow);
+            renderTree();
+            if (mobileDrawer.classList.contains('open')) openMobileDrawer(node);
+            else if (event) showDesktopTooltip(node, event);
+          } else if (state === 'unlocked' && node.type === 'minor' && points > 0) {
+            points -= 1;
+            maxedSet.add(node.id);
+            playChime(784);
+            spawnRipple(node.x, node.y, '#d8b343');
+            renderTree();
+            if (mobileDrawer.classList.contains('open')) openMobileDrawer(node);
+            else if (event) showDesktopTooltip(node, event);
+          }
+        }
+
+        document.getElementById('btn-drawer-action').addEventListener('click', () => {
+          if (!selectedNodeId) return;
+          const node = NODE_MAP.get(selectedNodeId);
+          if (node) unlockOrMasterNode(node, null);
+        });
+
+        document.getElementById('btn-drawer-close').addEventListener('click', closeMobileDrawer);
+
+        // ==================== PAN, PINCH-TO-ZOOM & BRANCH FOCUS ====================
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        const activePointers = new Map();
+        let lastPinchDist = 0;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let movedDuringDrag = false;
+
+        function clampScale(val) {
+          return Math.max(0.7, Math.min(2.6, val));
+        }
+
+        function applyTransform() {
+          const cx = 800;
+          const cy = 460;
+          worldGroup.setAttribute(
+            'transform',
+            `translate(${(cx + panX - cx * scale).toFixed(1)}, ${(cy + panY - cy * scale).toFixed(1)}) scale(${scale.toFixed(3)})`,
+          );
+        }
+
+        function focusBranch(target) {
+          document.querySelectorAll('.branch-pill').forEach((b) => {
+            b.classList.toggle('active', b.dataset.focus === target);
+          });
+          const mobile = isCompactMobile();
+          if (target === 'all') {
+            scale = mobile ? 0.92 : 1.0;
+            panX = 0;
+            panY = mobile ? -16 : 0;
+          } else if (target === 'blue') {
+            scale = mobile ? 1.65 : 1.45;
+            panX = 0;
+            panY = mobile ? 245 : 200;
+          } else if (target === 'green') {
+            scale = mobile ? 1.65 : 1.45;
+            panX = mobile ? 255 : 230;
+            panY = mobile ? -220 : -190;
+          } else if (target === 'red') {
+            scale = mobile ? 1.65 : 1.45;
+            panX = mobile ? -255 : -230;
+            panY = mobile ? -220 : -190;
+          }
+          applyTransform();
+        }
+
+        document.querySelectorAll('.branch-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            playChime(480);
+            focusBranch(btn.dataset.focus);
+          });
+        });
+
+        svg.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            scale = clampScale(scale * (e.deltaY < 0 ? 1.12 : 0.9));
+            applyTransform();
+          },
+          { passive: false },
+        );
+
+        svg.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.skill-node')) return;
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          svg.setPointerCapture(e.pointerId);
+          movedDuringDrag = false;
+
+          if (activePointers.size === 1) {
+            svg.classList.add('panning');
+            dragStartX = e.clientX - panX;
+            dragStartY = e.clientY - panY;
+          } else if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          }
+        });
+
+        svg.addEventListener('pointermove', (e) => {
+          if (!activePointers.has(e.pointerId)) return;
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (lastPinchDist > 0) {
+              scale = clampScale(scale * (dist / lastPinchDist));
+              applyTransform();
+            }
+            lastPinchDist = dist;
+            movedDuringDrag = true;
+          } else if (activePointers.size === 1) {
+            const nx = e.clientX - dragStartX;
+            const ny = e.clientY - dragStartY;
+            if (Math.hypot(nx - panX, ny - panY) > 4) movedDuringDrag = true;
+            panX = Math.max(-560, Math.min(560, nx));
+            panY = Math.max(-460, Math.min(460, ny));
+            applyTransform();
+          }
+        });
+
+        function releasePointer(e) {
+          const wasBackgroundTap = activePointers.size === 1 && !movedDuringDrag;
+          activePointers.delete(e.pointerId);
+          if (activePointers.size < 2) lastPinchDist = 0;
+          if (activePointers.size === 0) svg.classList.remove('panning');
+          if (wasBackgroundTap && mobileDrawer.classList.contains('open')) {
+            closeMobileDrawer();
+          }
+        }
+
+        svg.addEventListener('pointerup', releasePointer);
+        svg.addEventListener('pointercancel', releasePointer);
+
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+          scale = clampScale(scale * 1.2);
+          applyTransform();
+        });
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+          scale = clampScale(scale / 1.2);
+          applyTransform();
+        });
+        document.getElementById('btn-zoom-reset').addEventListener('click', () => focusBranch('all'));
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          points = INITIAL_POINTS;
+          unlockedSet = new Set(DEMO_UNLOCKED);
+          maxedSet = new Set(DEMO_MAXED);
+          closeMobileDrawer();
+          hideDesktopTooltip();
+          playChime(392);
+          renderTree();
+        });
+
+        window.addEventListener('resize', () => {
+          syncResponsiveViewBox();
+          applyTransform();
+        });
+
+        if (new URLSearchParams(window.location.search).get('embed') === '1') {
+          document.querySelector('.hud-bar').classList.add('embedded');
+        }
+
+        syncResponsiveViewBox();
+        spawnDust();
+        renderTree();
+        focusBranch('all');
+      })();
+    </script>
+  </body>
+</html>
